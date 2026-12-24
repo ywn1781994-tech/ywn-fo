@@ -1,4 +1,4 @@
-# YGN Grand Hotel — FO PMS v9 (Security Hardened)
+# YWN Front Office — FO PMS v9 (Security Hardened)
 
 ## Security Improvements in v9
 1. **SHA-256 Password Hashing:** `assets/data/data.json` no longer stores plain-text passwords for users or the Admin Console. User management UI masks passwords as `SHA-256 Protected`.

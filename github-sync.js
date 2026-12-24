@@ -31,7 +31,7 @@ window.GitHubSync = {
       sha = fileMeta.sha;
     }
     const payload = {
-      message: message || `Update ${path} via YGN Grand Hotel FO PMS v9`,
+      message: message || `Update ${path} via YWN Front Office FO PMS v9`,
       content: this.toBase64(JSON.stringify(data, null, 2)),
       branch
     };
