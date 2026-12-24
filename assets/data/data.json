@@ -3,10 +3,10 @@
     "name": "YGN Grand Hotel",
     "subtitle": "Front Office PMS v9 (Security Hardened)",
     "logo": "",
-    "address": "No. 123, Pyay Road, Yangon, Myanmar",
     "phone": "+959123456789",
-    "viber": "+959123456789",
-    "currency": "MMK"
+    "currency": "MMK",
+    "address": "No. 123, Pyay Road, Yangon, Myanmar",
+    "viber": "+959123456789"
   },
   "roomTypes": [
     {
@@ -26,7 +26,7 @@
     }
   ],
   "adminConsolePasswordHash": "a36aef5a11c4073fbe60314fc9df530a9d5f986533594d1f5190742ff9e0e408",
-  "updatedAt": "2026-12-24T23:57:00+06:30",
+  "updatedAt": "2026-12-24T17:36:57.127Z",
   "users": [
     {
       "username": "admin",
