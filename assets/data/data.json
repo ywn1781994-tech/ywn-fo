@@ -25,8 +25,8 @@
       "photo": ""
     }
   ],
-  "adminConsolePasswordHash": "a36aef5a11c4073fbe60314fc9df530a9d5f986533594d1f5190742ff9e0e408",
-  "updatedAt": "2026-12-24T17:36:57.127Z",
+  "adminConsolePasswordHash": "1ba035bb882e3760077af546534f76fac10459e3e5e7ffb4d60eca378101bf69",
+  "updatedAt": "2026-12-24T17:37:20.254Z",
   "users": [
     {
       "username": "admin",
