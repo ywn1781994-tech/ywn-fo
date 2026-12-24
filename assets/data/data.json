@@ -1,7 +1,7 @@
 {
   "hotelProfile": {
-    "name": "YGN Grand Hotel",
-    "subtitle": "Front Office PMS v9 (Security Hardened)",
+    "name": "YWN",
+    "subtitle": "Front Office",
     "logo": "",
     "phone": "+959123456789",
     "currency": "MMK",
@@ -26,7 +26,7 @@
     }
   ],
   "adminConsolePasswordHash": "1ba035bb882e3760077af546534f76fac10459e3e5e7ffb4d60eca378101bf69",
-  "updatedAt": "2026-12-24T17:37:20.254Z",
+  "updatedAt": "2026-12-24T17:38:22.434Z",
   "users": [
     {
       "username": "admin",
