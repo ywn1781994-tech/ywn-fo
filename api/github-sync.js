@@ -32,7 +32,7 @@ export default async function handler(req, res) {
 
     const content = Buffer.from(JSON.stringify(data, null, 2), 'utf8').toString('base64');
     const payload = {
-      message: message || `Secure sync ${path} via YGN Grand Hotel FO PMS v9`,
+      message: message || `Secure sync ${path} via YWN Front Office FO PMS v9`,
       content,
       branch,
       ...(sha ? { sha } : {})
