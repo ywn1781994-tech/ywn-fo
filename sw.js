@@ -4,6 +4,7 @@ const CORE_ASSETS = [
   '/index.html',
   '/remote-loader.js',
   '/github-sync.js',
+  '/supabase-sync.js',
   '/manifest.json',
   '/assets/images/icon-192.png',
   '/assets/images/icon-512.png',
