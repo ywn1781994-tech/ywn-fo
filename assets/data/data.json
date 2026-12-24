@@ -26,7 +26,7 @@
     }
   ],
   "adminConsolePasswordHash": "1ba035bb882e3760077af546534f76fac10459e3e5e7ffb4d60eca378101bf69",
-  "updatedAt": "2026-12-24T18:15:14.500Z",
+  "updatedAt": "2026-12-24T18:25:45.725Z",
   "users": [
     {
       "username": "admin",
@@ -51,6 +51,12 @@
       "passwordHash": "04066076fe30d9797c087d579b6f4aea060cd6b7b2bf53451a908c95c0e17b15",
       "name": "Housekeeping",
       "role": "housekeeping"
+    },
+    {
+      "username": "test",
+      "name": "AIE",
+      "passwordHash": "a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3",
+      "role": "admin"
     }
   ],
   "customers": [
