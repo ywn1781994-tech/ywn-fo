@@ -1,0 +1,1281 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>YGN Grand Hotel — FO PMS v9</title>
+  <link rel="manifest" href="manifest.json" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="remote-loader.js"></script>
+  <script src="github-sync.js"></script>
+  <style>
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans antialiased">
+  <!-- Login Overlay -->
+  <div id="loginModal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/95 p-4 overflow-y-auto">
+    <div class="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-700 p-5 sm:p-6 shadow-2xl my-auto">
+      <div class="text-center mb-6 cursor-pointer select-none" id="loginLogo">
+        <div id="loginBrandLogoBox" class="mx-auto mb-3 h-14 w-14 rounded-2xl bg-amber-500 text-slate-950 flex items-center justify-center font-bold text-xl overflow-hidden shadow-lg">
+          YG
+        </div>
+        <div class="text-xl sm:text-2xl font-bold text-amber-400" id="loginHotelName">YGN Grand Hotel</div>
+        <div class="text-xs sm:text-sm text-slate-400 mt-1" id="loginHotelSubtitle">FO PMS v9 • Customer Info & Full Workflow</div>
+      </div>
+      <div id="loginError" class="hidden mb-4 rounded-lg bg-red-500/20 border border-red-500/40 p-3 text-xs sm:text-sm text-red-200"></div>
+      <form id="loginForm" class="space-y-3.5">
+        <input id="loginUser" type="text" required placeholder="Username" class="w-full rounded-lg bg-slate-800 border border-slate-700 px-3.5 py-2.5 text-sm focus:outline-none focus:border-amber-400" />
+        <input id="loginPass" type="password" required placeholder="Password" class="w-full rounded-lg bg-slate-800 border border-slate-700 px-3.5 py-2.5 text-sm focus:outline-none focus:border-amber-400" />
+        <button type="submit" class="w-full rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold py-2.5 text-sm transition">Login</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Main App -->
+  <div id="app" class="hidden max-w-7xl mx-auto px-3 sm:px-5 lg:px-6 py-4 sm:py-6">
+    <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 border-b border-slate-800 pb-4 mb-5">
+      <div class="flex items-center gap-3 cursor-pointer select-none min-w-0" id="brandLogo">
+        <div id="headerBrandLogoBox" class="h-10 w-10 sm:h-11 sm:w-11 shrink-0 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-bold text-base sm:text-lg overflow-hidden shadow">
+          YG
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold text-amber-400 truncate" id="hotelName">YGN Grand Hotel</h1>
+          <p class="text-[11px] sm:text-xs text-slate-400 truncate">FO PMS v9 • <span id="syncStatus">In-Memory Ready</span></p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <span class="px-2.5 sm:px-3 py-1.5 rounded-full bg-slate-800 border border-slate-700 truncate max-w-[180px] sm:max-w-none" id="currentUserBadge"></span>
+        <button id="btnRefreshDb" class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 transition">Reload DB</button>
+        <button id="btnLogout" class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-red-600/80 hover:bg-red-500 font-medium transition">Logout</button>
+      </div>
+    </header>
+
+    <nav id="navTabs" class="flex flex-nowrap sm:flex-wrap overflow-x-auto no-scrollbar gap-2 mb-5 pb-1"></nav>
+    <main id="tabContent" class="space-y-5"></main>
+  </div>
+
+  <!-- Admin Console Modal (Master Control — Password Protected, Separate from 'admin' Role) -->
+  <div id="adminModal" class="hidden fixed inset-0 z-50 flex items-start sm:items-center justify-center bg-slate-950/90 p-3 sm:p-4 overflow-y-auto">
+    <div class="w-full max-w-4xl rounded-2xl bg-slate-900 border border-slate-700 p-4 sm:p-6 space-y-5 my-4 sm:my-auto max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h2 class="text-base sm:text-lg font-bold text-amber-400">Admin Console (Master Control)</h2>
+        <button onclick="closeAdminModal()" class="text-slate-400 hover:text-white text-2xl leading-none px-1">&times;</button>
+      </div>
+      <div id="adminLockBox" class="space-y-3">
+        <p class="text-sm text-slate-300">Admin Console Password ရိုက်ထည့်ပါ</p>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input id="adminConsolePassInput" type="password" placeholder="Admin Console Password" class="flex-1 rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm" />
+          <button onclick="unlockAdminConsole()" class="px-4 py-2 rounded-lg bg-amber-500 text-slate-950 font-semibold text-sm">Unlock</button>
+        </div>
+      </div>
+      <div id="adminUnlockedBox" class="hidden space-y-5">
+        <div class="rounded-xl bg-amber-500/10 border border-amber-500/40 p-4 space-y-2">
+          <h3 class="text-sm font-semibold text-amber-300">Admin Console Password (Exclusive to Admin Console)</h3>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="newAdminPass" type="password" placeholder="New Admin Console Password" class="flex-1 rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-sm" />
+            <button onclick="changeAdminPassword()" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm font-medium">Update Password</button>
+          </div>
+        </div>
+
+        <div class="rounded-xl bg-slate-800/60 border border-slate-700 p-4 space-y-3">
+          <h3 class="text-sm font-semibold text-amber-300">Hotel Profile (Name & Logo)</h3>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 items-start">
+            <div class="space-y-2">
+              <input id="profName" placeholder="Hotel Name" class="w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-sm" />
+              <input id="profSubtitle" placeholder="Subtitle / Tagline" class="w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-sm" />
+              <input id="profLogoUrl" placeholder="Logo Image URL (optional)" class="w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-sm" />
+              <label class="inline-block px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs cursor-pointer">
+                Upload Logo Image (PNG/JPG)
+                <input type="file" accept="image/*" onchange="handleLogoFileUpload(event)" class="hidden" />
+              </label>
+              <button onclick="clearProfileLogo()" class="ml-2 px-3 py-1.5 rounded-lg bg-red-600/70 hover:bg-red-500 text-xs">Clear Logo</button>
+            </div>
+            <div class="flex flex-col items-center justify-center rounded-xl bg-slate-900 border border-slate-700 p-4 space-y-2">
+              <div id="adminLogoPreview" class="h-20 w-20 rounded-2xl bg-amber-500 text-slate-950 flex items-center justify-center font-bold text-2xl overflow-hidden">YG</div>
+              <button onclick="saveHotelProfile()" class="w-full sm:w-auto px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm font-medium">Save Profile</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="rounded-xl bg-slate-800/60 border border-slate-700 p-4 space-y-3">
+          <h3 class="text-sm font-semibold text-amber-300">Room Types & Photos</h3>
+          <form onsubmit="addOrUpdateRoomType(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+            <input id="rtName" required placeholder="Room Type Name (e.g. Superior)" class="rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-sm" />
+            <input id="rtRate" type="number" required placeholder="Base Rate (MMK)" class="rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-sm" />
+            <input id="rtPhotoUrl" placeholder="Photo URL or Upload below" class="rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-sm" />
+            <button type="submit" class="rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold px-3 py-2 text-sm">Save Room Type</button>
+          </form>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <label class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 cursor-pointer">
+              Upload Photo for Form above
+              <input type="file" accept="image/*" onchange="handleRoomTypePhotoUpload(event)" class="hidden" />
+            </label>
+            <span id="rtPhotoHint" class="text-slate-400"></span>
+          </div>
+          <div id="adminRoomTypesGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3"></div>
+        </div>
+
+        <div class="rounded-xl bg-slate-800/60 border border-slate-700 p-4 space-y-3">
+          <h3 class="text-sm font-semibold text-amber-300">Users & Roles Management</h3>
+          <form onsubmit="addOrUpdateUser(event, 'admin')" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+            <input id="admUserName" name="username" required placeholder="Username" class="rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-sm" />
+            <input id="admUserFull" name="name" required placeholder="Full Name" class="rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-sm" />
+            <input id="admUserPass" name="password" required placeholder="Password" class="rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-sm" />
+            <select id="admUserRole" name="role" class="rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-sm">
+              <option value="admin">admin</option>
+              <option value="manager">manager</option>
+              <option value="receptionist">receptionist</option>
+              <option value="housekeeping">housekeeping</option>
+            </select>
+            <button type="submit" class="rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold px-3 py-2 text-sm">Save User</button>
+          </form>
+          <div id="adminUsersTable" class="overflow-x-auto"></div>
+        </div>
+
+        <div class="rounded-xl bg-slate-800/60 border border-slate-700 p-4 space-y-3">
+          <h3 class="text-sm font-semibold text-indigo-300">GitHub Contents API Sync (assets/data/data.json)</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input id="ghOwner" placeholder="GitHub Owner" class="rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-sm" />
+            <input id="ghRepo" placeholder="Repository Name" class="rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-sm" />
+            <input id="ghBranch" value="main" placeholder="Branch (main)" class="rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-sm" />
+            <input id="ghToken" type="password" placeholder="Fine-grained PAT (ghp_...)" class="rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-sm" />
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="pushViaServerlessProxy()" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm font-medium">Secure Sync (Vercel Proxy)</button>
+            <button onclick="pushToGitHub()" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-sm font-medium">Direct Sync (PAT)</button>
+            <button onclick="exportDataJson()" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-sm">Export data.json</button>
+            <label class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-sm cursor-pointer">
+              Import data.json
+              <input type="file" accept=".json" onchange="importDataJson(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ADMIN_CLICK_TARGET = 15;
+    const defaultData = {
+      hotelProfile: { name: "YGN Grand Hotel", subtitle: "FO PMS v9 • Customer Info & Full Workflow", logo: "", phone: "+959123456789", currency: "MMK" },
+      roomTypes: [
+        { name: "Superior", baseRate: 85000, photo: "" },
+        { name: "Deluxe", baseRate: 120000, photo: "" },
+        { name: "Executive Suite", baseRate: 220000, photo: "" }
+      ],
+      adminConsolePasswordHash: "a36aef5a11c4073fbe60314fc9df530a9d5f986533594d1f5190742ff9e0e408",
+      updatedAt: new Date().toISOString(),
+      users: [
+        { username: "admin", passwordHash: "a36aef5a11c4073fbe60314fc9df530a9d5f986533594d1f5190742ff9e0e408", name: "General Manager", role: "admin" },
+        { username: "manager", passwordHash: "f7ae6bcc7b8f146fe58254ac0edc903ae4fc945d017d34dcc8a3dff1e17318c2", name: "FO Manager", role: "manager" },
+        { username: "fo", passwordHash: "ecda904e99a4dda32f26484fb91bd3416ccde5634d2ff0d7a49972b2449dce63", name: "Receptionist", role: "receptionist" },
+        { username: "hk", passwordHash: "04066076fe30d9797c087d579b6f4aea060cd6b7b2bf53451a908c95c0e17b15", name: "Housekeeping", role: "housekeeping" }
+      ],
+      customers: [
+        { id: "CUS-1001", name: "U Kyaw Min", phone: "09971122334", nrcPassport: "12/KaMaYa(N)088776", nationality: "Myanmar", email: "kyawmin@example.com", address: "Kamayut, Yangon", notes: "Prefers quiet floor", totalStays: 3 },
+        { id: "CUS-1002", name: "Mr. John Smith", phone: "+959770011223", nrcPassport: "P-99887766", nationality: "USA", email: "john.smith@example.com", address: "New York, USA", notes: "VIP corporate guest", totalStays: 2 },
+        { id: "CUS-1003", name: "Ms. Mei Lin", phone: "09781234567", nrcPassport: "E-44556677", nationality: "Singapore", email: "meilin@example.com", address: "Singapore", notes: "Early check-in requested", totalStays: 1 },
+        { id: "CUS-1004", name: "Daw Su Myat", phone: "09450011223", nrcPassport: "12/MaYaKa(N)123456", nationality: "Myanmar", email: "sumyat@example.com", address: "Mayangone, Yangon", notes: "Reservation confirmed for Room 104", totalStays: 1 }
+      ],
+      rooms: [
+        { number: "101", type: "Superior", rate: 85000, status: "VC", guest: null },
+        { number: "102", type: "Superior", rate: 85000, status: "OC", guest: "U Kyaw Min" },
+        { number: "103", type: "Superior", rate: 85000, status: "VD", guest: null },
+        { number: "104", type: "Superior", rate: 85000, status: "RS", guest: "Daw Su Myat" },
+        { number: "201", type: "Deluxe", rate: 120000, status: "VC", guest: null },
+        { number: "202", type: "Deluxe", rate: 120000, status: "OC", guest: "Mr. John Smith" },
+        { number: "203", type: "Deluxe", rate: 120000, status: "IN", guest: null },
+        { number: "204", type: "Deluxe", rate: 120000, status: "OOO", guest: null },
+        { number: "301", type: "Executive Suite", rate: 220000, status: "VC", guest: null },
+        { number: "302", type: "Executive Suite", rate: 220000, status: "OC", guest: "Ms. Mei Lin" }
+      ],
+      reservations: [
+        { id: "RES-1001", guest: "Daw Su Myat", phone: "09450011223", nrcPassport: "12/MaYaKa(N)123456", nationality: "Myanmar", room: "104", checkIn: "2026-12-25", checkOut: "2026-12-27", deposit: 50000, status: "Confirmed" }
+      ],
+      folios: [
+        { room: "102", guest: "U Kyaw Min", phone: "09971122334", nrcPassport: "12/KaMaYa(N)088776", checkIn: "2026-12-23", charges: [{ desc: "Room Charge (Superior x 1)", amount: 85000 }], payments: [{ desc: "KBZPay Deposit", amount: 50000 }] }
+      ],
+      cleaningTasks: [
+        { id: "CLN-101", room: "103", service: "Full Checkout Cleaning", assignee: "Ma Aye", status: "Pending", note: "Change bedsheet & towels" }
+      ]
+    };
+
+    let state = JSON.parse(JSON.stringify(defaultData));
+    let currentUser = null;
+    let activeTab = "dashboard";
+    let logoClicks = 0;
+    let pendingLogoData = "";
+    let pendingRtPhotoData = "";
+    let customerSearch = "";
+
+    let failedAttempts = 0;
+    let lockUntil = 0;
+    let idleTimer = null;
+    const IDLE_LIMIT_MS = 15 * 60 * 1000;
+
+    async function sha256Hex(str) {
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(str || "")));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+    function maskSensitive(val) {
+      const s = String(val || "").trim();
+      if (!s || s.length <= 4) return s || "—";
+      return "•".repeat(Math.max(0, s.length - 4)) + s.slice(-4);
+    }
+    function resetIdleTimer() {
+      if (!currentUser) return;
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => {
+        currentUser = null;
+        byId("app").classList.add("hidden");
+        byId("loginModal").classList.remove("hidden");
+        alert("Security Auto-Logout: 15 မိနစ် အသုံးမပြုသဖြင့် ပြန်လည် Login ဝင်ပေးပါ။");
+      }, IDLE_LIMIT_MS);
+    }
+    ["click", "keydown", "mousemove", "touchstart"].forEach(ev =>
+      document.addEventListener(ev, resetIdleTimer, { passive: true })
+    );
+
+
+    function byId(id) { return document.getElementById(id); }
+    function escapeHtml(s) {
+      return String(s ?? "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+    function sanitizeState(raw) {
+      if (!raw || typeof raw !== "object") return JSON.parse(JSON.stringify(defaultData));
+      return {
+        hotelProfile: Object.assign({}, defaultData.hotelProfile, raw.hotelProfile || {}),
+        roomTypes: Array.isArray(raw.roomTypes) && raw.roomTypes.length ? raw.roomTypes : defaultData.roomTypes,
+        adminConsolePasswordHash: raw.adminConsolePasswordHash || "a36aef5a11c4073fbe60314fc9df530a9d5f986533594d1f5190742ff9e0e408",
+        updatedAt: raw.updatedAt || new Date().toISOString(),
+        users: Array.isArray(raw.users) && raw.users.length ? raw.users : defaultData.users,
+        customers: Array.isArray(raw.customers) ? raw.customers : [],
+        rooms: Array.isArray(raw.rooms) && raw.rooms.length ? raw.rooms : defaultData.rooms,
+        reservations: Array.isArray(raw.reservations) ? raw.reservations : [],
+        folios: Array.isArray(raw.folios) ? raw.folios : [],
+        cleaningTasks: Array.isArray(raw.cleaningTasks) ? raw.cleaningTasks : []
+      };
+    }
+
+    function getBrandInitials(name) {
+      const parts = String(name || "YG").trim().split(/\s+/);
+      return ((parts[0]?.[0] || "Y") + (parts[1]?.[0] || parts[0]?.[1] || "G")).toUpperCase();
+    }
+    function renderBrandLogo(el, logoUrl, hotelName) {
+      if (!el) return;
+      if (logoUrl) el.innerHTML = `<img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(hotelName)}" class="w-full h-full object-cover" />`;
+      else el.textContent = getBrandInitials(hotelName);
+    }
+    function applyHotelProfile() {
+      const p = state.hotelProfile || defaultData.hotelProfile;
+      document.title = `${p.name} — FO PMS v9`;
+      if (byId("loginHotelName")) byId("loginHotelName").textContent = p.name;
+      if (byId("loginHotelSubtitle")) byId("loginHotelSubtitle").textContent = p.subtitle || defaultData.hotelProfile.subtitle;
+      if (byId("hotelName")) byId("hotelName").textContent = p.name;
+      renderBrandLogo(byId("loginBrandLogoBox"), p.logo, p.name);
+      renderBrandLogo(byId("headerBrandLogoBox"), p.logo, p.name);
+    }
+    function getRoomTypePhoto(typeName) {
+      const rt = (state.roomTypes || []).find(t => t.name === typeName);
+      return rt?.photo || "";
+    }
+
+    async function loadRemoteDatabase() {
+      try {
+        const remote = await window.RemoteLoader.fetchLatest("assets/data/data.json");
+        state = sanitizeState(remote);
+        byId("syncStatus").textContent = "Remote DB Loaded";
+      } catch {
+        byId("syncStatus").textContent = "Embedded Fallback Active";
+      }
+      applyHotelProfile();
+      if (currentUser) renderApp();
+      renderAdminUsersTable();
+      renderAdminRoomTypes();
+    }
+
+    function getAllowedTabs(role) {
+      return {
+        admin: ["dashboard", "rooms", "customers", "reservations", "folios", "housekeeping", "report", "settings", "users"],
+        manager: ["dashboard", "rooms", "customers", "reservations", "folios", "housekeeping", "report"],
+        receptionist: ["dashboard", "rooms", "customers", "reservations", "folios"],
+        housekeeping: ["rooms", "housekeeping"]
+      }[role] || ["rooms"];
+    }
+    const tabLabels = {
+      dashboard: "Dashboard",
+      rooms: "Room Rack",
+      customers: "Customers",
+      reservations: "Reservations",
+      folios: "Guests & Folio",
+      housekeeping: "Cleaning",
+      report: "Daily Report",
+      settings: "Profile & Room Types",
+      users: "Users & Roles"
+    };
+    const statusBadge = {
+      VC: "bg-emerald-500/20 text-emerald-300 border-emerald-500/40",
+      OC: "bg-rose-500/20 text-rose-300 border-rose-500/40",
+      VD: "bg-amber-500/20 text-amber-300 border-amber-500/40",
+      RS: "bg-sky-500/20 text-sky-300 border-sky-500/40",
+      IN: "bg-violet-500/20 text-violet-300 border-violet-500/40",
+      OOO: "bg-slate-600/30 text-slate-300 border-slate-500/40"
+    };
+
+    function touch() { state.updatedAt = new Date().toISOString(); }
+
+    function renderApp() {
+      applyHotelProfile();
+      byId("currentUserBadge").textContent = `${currentUser.name} (${currentUser.role})`;
+      const allowed = getAllowedTabs(currentUser.role);
+      if (!allowed.includes(activeTab)) activeTab = allowed[0];
+      byId("navTabs").innerHTML = allowed.map(t => `
+        <button onclick="activeTab='${t}';renderApp()" class="shrink-0 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition ${activeTab === t ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 hover:bg-slate-700 text-slate-200'}">
+          ${tabLabels[t]}
+        </button>
+      `).join("");
+      renderTabContent();
+    }
+
+    // --- Customer Directory Auto-Upsert & CRUD ---
+    function upsertCustomerRecord({ name, phone, nrcPassport = "", nationality = "", email = "", address = "", notes = "" }, incStay = false) {
+      if (!name) return;
+      if (!Array.isArray(state.customers)) state.customers = [];
+      const idx = state.customers.findIndex(c =>
+        (phone && c.phone === phone) ||
+        c.name.toLowerCase() === name.toLowerCase()
+      );
+      if (idx >= 0) {
+        const c = state.customers[idx];
+        c.name = name;
+        if (phone) c.phone = phone;
+        if (nrcPassport) c.nrcPassport = nrcPassport;
+        if (nationality) c.nationality = nationality;
+        if (email) c.email = email;
+        if (address) c.address = address;
+        if (notes) c.notes = notes;
+        if (incStay) c.totalStays = (Number(c.totalStays) || 0) + 1;
+      } else {
+        state.customers.push({
+          id: "CUS-" + (1000 + Math.floor(Math.random() * 9000)),
+          name, phone, nrcPassport, nationality, email, address, notes,
+          totalStays: incStay ? 1 : 0
+        });
+      }
+    }
+
+    function addOrUpdateCustomer(e) {
+      e.preventDefault();
+      const id = byId("cusId").value.trim();
+      const rec = {
+        id: id || ("CUS-" + (1000 + Math.floor(Math.random() * 9000))),
+        name: byId("cusName").value.trim(),
+        phone: byId("cusPhone").value.trim(),
+        nrcPassport: byId("cusNrc").value.trim(),
+        nationality: byId("cusNat").value.trim(),
+        email: byId("cusEmail").value.trim(),
+        address: byId("cusAddress").value.trim(),
+        notes: byId("cusNotes").value.trim(),
+        totalStays: Number(byId("cusStays").value) || 0
+      };
+      if (!rec.name) return;
+      const idx = state.customers.findIndex(c => c.id === rec.id);
+      if (idx >= 0) state.customers[idx] = rec;
+      else state.customers.push(rec);
+      touch();
+      e.target.reset();
+      byId("cusId").value = "";
+      renderApp();
+    }
+    function editCustomer(id) {
+      const c = state.customers.find(x => x.id === id);
+      if (!c) return;
+      byId("cusId").value = c.id;
+      byId("cusName").value = c.name || "";
+      byId("cusPhone").value = c.phone || "";
+      byId("cusNrc").value = c.nrcPassport || "";
+      byId("cusNat").value = c.nationality || "";
+      byId("cusEmail").value = c.email || "";
+      byId("cusAddress").value = c.address || "";
+      byId("cusNotes").value = c.notes || "";
+      byId("cusStays").value = c.totalStays || 0;
+      byId("cusName").focus();
+    }
+    function removeCustomer(id) {
+      if (!confirm("ဤ Customer Info ကို ဖျက်မည်လား?")) return;
+      state.customers = state.customers.filter(c => c.id !== id);
+      touch(); renderApp();
+    }
+
+    // --- Shared Profile & Room Types Handlers ---
+    function loadProfileIntoAdmin() {
+      const p = state.hotelProfile || defaultData.hotelProfile;
+      if (byId("profName")) byId("profName").value = p.name || "";
+      if (byId("profSubtitle")) byId("profSubtitle").value = p.subtitle || "";
+      if (byId("profLogoUrl")) byId("profLogoUrl").value = p.logo || "";
+      pendingLogoData = p.logo || "";
+      renderBrandLogo(byId("adminLogoPreview"), pendingLogoData, p.name);
+    }
+    function handleLogoFileUpload(ev) {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        pendingLogoData = e.target.result;
+        if (byId("profLogoUrl")) byId("profLogoUrl").value = "";
+        if (byId("tabProfLogoUrl")) byId("tabProfLogoUrl").value = "";
+        renderBrandLogo(byId("adminLogoPreview"), pendingLogoData, state.hotelProfile.name);
+        renderBrandLogo(byId("tabLogoPreview"), pendingLogoData, state.hotelProfile.name);
+      };
+      reader.readAsDataURL(file);
+    }
+    function clearProfileLogo() {
+      pendingLogoData = "";
+      if (byId("profLogoUrl")) byId("profLogoUrl").value = "";
+      if (byId("tabProfLogoUrl")) byId("tabProfLogoUrl").value = "";
+      renderBrandLogo(byId("adminLogoPreview"), "", state.hotelProfile.name);
+      renderBrandLogo(byId("tabLogoPreview"), "", state.hotelProfile.name);
+    }
+    function saveHotelProfile(source = "admin") {
+      const name = (source === "tab" ? byId("tabProfName").value : byId("profName").value).trim() || "YGN Grand Hotel";
+      const subtitle = (source === "tab" ? byId("tabProfSubtitle").value : byId("profSubtitle").value).trim();
+      const urlVal = (source === "tab" ? byId("tabProfLogoUrl").value : byId("profLogoUrl").value).trim();
+      state.hotelProfile.name = name;
+      state.hotelProfile.subtitle = subtitle;
+      state.hotelProfile.logo = urlVal || pendingLogoData || "";
+      touch();
+      applyHotelProfile();
+      renderBrandLogo(byId("adminLogoPreview"), state.hotelProfile.logo, name);
+      renderBrandLogo(byId("tabLogoPreview"), state.hotelProfile.logo, name);
+      alert("Hotel Profile (Name & Logo) သိမ်းဆည်းပြီးပါပြီ။");
+    }
+
+    function renderAdminRoomTypes() {
+      const grid = byId("adminRoomTypesGrid");
+      if (!grid) return;
+      grid.innerHTML = (state.roomTypes || []).map((rt, i) => `
+        <div class="rounded-xl bg-slate-900 border border-slate-700 overflow-hidden">
+          <div class="h-28 bg-slate-800 flex items-center justify-center overflow-hidden">
+            ${rt.photo ? `<img src="${escapeHtml(rt.photo)}" alt="${escapeHtml(rt.name)}" class="w-full h-full object-cover" />` : `<span class="text-xs text-slate-500">No Photo</span>`}
+          </div>
+          <div class="p-3 space-y-1.5">
+            <div class="font-semibold text-sm text-amber-300 truncate">${escapeHtml(rt.name)}</div>
+            <div class="text-xs text-slate-400">${Number(rt.baseRate).toLocaleString()} MMK</div>
+            <div class="flex gap-2 pt-1">
+              <button onclick="fillRoomTypeForm(${i},'admin')" class="px-2 py-1 rounded bg-sky-600 hover:bg-sky-500 text-xs">Edit</button>
+              <button onclick="removeRoomType(${i})" class="px-2 py-1 rounded bg-red-600/80 hover:bg-red-500 text-xs">Remove</button>
+            </div>
+          </div>
+        </div>
+      `).join("");
+    }
+    function handleRoomTypePhotoUpload(ev) {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        pendingRtPhotoData = e.target.result;
+        if (byId("rtPhotoUrl")) byId("rtPhotoUrl").value = "";
+        if (byId("tabRtPhotoUrl")) byId("tabRtPhotoUrl").value = "";
+        if (byId("rtPhotoHint")) byId("rtPhotoHint").textContent = `Selected: ${file.name}`;
+        if (byId("tabRtPhotoHint")) byId("tabRtPhotoHint").textContent = `Selected: ${file.name}`;
+      };
+      reader.readAsDataURL(file);
+    }
+    function fillRoomTypeForm(idx, source = "admin") {
+      const rt = state.roomTypes[idx];
+      if (!rt) return;
+      if (source === "tab") {
+        byId("tabRtName").value = rt.name;
+        byId("tabRtRate").value = rt.baseRate;
+        byId("tabRtPhotoUrl").value = (rt.photo && !rt.photo.startsWith("data:")) ? rt.photo : "";
+      } else {
+        byId("rtName").value = rt.name;
+        byId("rtRate").value = rt.baseRate;
+        byId("rtPhotoUrl").value = (rt.photo && !rt.photo.startsWith("data:")) ? rt.photo : "";
+      }
+      pendingRtPhotoData = rt.photo || "";
+    }
+    function addOrUpdateRoomType(e, source = "admin") {
+      e.preventDefault();
+      const name = (source === "tab" ? byId("tabRtName").value : byId("rtName").value).trim();
+      const baseRate = Number(source === "tab" ? byId("tabRtRate").value : byId("rtRate").value) || 0;
+      const urlVal = (source === "tab" ? byId("tabRtPhotoUrl").value : byId("rtPhotoUrl").value).trim();
+      const photo = urlVal || pendingRtPhotoData || "";
+      if (!name) return;
+      const idx = state.roomTypes.findIndex(t => t.name.toLowerCase() === name.toLowerCase());
+      if (idx >= 0) state.roomTypes[idx] = { name, baseRate, photo };
+      else state.roomTypes.push({ name, baseRate, photo });
+      pendingRtPhotoData = "";
+      e.target.reset();
+      touch();
+      renderAdminRoomTypes();
+      if (currentUser) renderApp();
+    }
+    function removeRoomType(idx) {
+      const rt = state.roomTypes[idx];
+      if (!rt || !confirm(`Remove room type "${rt.name}"?`)) return;
+      state.roomTypes.splice(idx, 1);
+      touch();
+      renderAdminRoomTypes();
+      if (currentUser) renderApp();
+    }
+
+    // --- Shared User & Role Management ---
+    function renderAdminUsersTable() {
+      const box = byId("adminUsersTable");
+      if (!box) return;
+      box.innerHTML = `
+        <table class="w-full min-w-[520px] text-sm text-left">
+          <thead class="text-xs text-slate-400 border-b border-slate-700">
+            <tr><th class="py-2">Username</th><th>Name</th><th>Role</th><th>Password</th><th>Actions</th></tr>
+          </thead>
+          <tbody>
+            ${state.users.map((u, i) => `
+              <tr class="border-b border-slate-800/70">
+                <td class="py-2 font-mono">${escapeHtml(u.username)}</td>
+                <td>${escapeHtml(u.name)}</td>
+                <td>
+                  <select onchange="updateUserRole(${i}, this.value)" class="rounded bg-slate-900 border border-slate-700 px-2 py-1 text-xs">
+                    ${["admin","manager","receptionist","housekeeping"].map(r => `<option value="${r}" ${u.role===r?'selected':''}>${r}</option>`).join("")}
+                  </select>
+                </td>
+                <td class="font-mono text-xs text-emerald-400">SHA-256 Protected</td>
+                <td class="flex gap-2 py-2">
+                  <button onclick="fillUserForm(${i},'admin')" class="px-2 py-1 rounded bg-sky-600 hover:bg-sky-500 text-xs">Edit</button>
+                  ${u.username !== 'admin' ? `<button onclick="removeUser(${i})" class="px-2 py-1 rounded bg-red-600/80 hover:bg-red-500 text-xs">Remove</button>` : ''}
+                </td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+    function fillUserForm(idx, source = "admin") {
+      const u = state.users[idx];
+      if (!u) return;
+      if (source === "tab") {
+        byId("tabUserName").value = u.username;
+        byId("tabUserFull").value = u.name;
+        byId("tabUserPass").value = u.password;
+        byId("tabUserRole").value = u.role;
+      } else {
+        byId("admUserName").value = u.username;
+        byId("admUserFull").value = u.name;
+        byId("admUserPass").value = u.password;
+        byId("admUserRole").value = u.role;
+      }
+    }
+    async function addOrUpdateUser(e, source = "admin") {
+      e.preventDefault();
+      const username = (source === "tab" ? byId("tabUserName").value : byId("admUserName").value).trim().toLowerCase();
+      const name = (source === "tab" ? byId("tabUserFull").value : byId("admUserFull").value).trim();
+      const password = (source === "tab" ? byId("tabUserPass").value : byId("admUserPass").value);
+      const role = (source === "tab" ? byId("tabUserRole").value : byId("admUserRole").value);
+      if (!username || !name || !password) return;
+      const idx = state.users.findIndex(u => u.username.toLowerCase() === username);
+      const passwordHash = await sha256Hex(password);
+      if (idx >= 0) {
+        state.users[idx] = { username, name, passwordHash, role };
+        if (currentUser && currentUser.username.toLowerCase() === username) currentUser = state.users[idx];
+      } else {
+        state.users.push({ username, name, passwordHash, role });
+      }
+      touch();
+      renderAdminUsersTable();
+      if (currentUser) renderApp();
+      e.target.reset();
+      alert("User & Role data updated.");
+    }
+    function updateUserRole(idx, role) {
+      if (!state.users[idx]) return;
+      state.users[idx].role = role;
+      if (currentUser && currentUser.username === state.users[idx].username) currentUser.role = role;
+      touch();
+      renderAdminUsersTable();
+      if (currentUser) renderApp();
+    }
+    function removeUser(idx) {
+      const u = state.users[idx];
+      if (!u || u.username === "admin") return;
+      if (!confirm(`Remove user "${u.username}"?`)) return;
+      state.users.splice(idx, 1);
+      touch();
+      renderAdminUsersTable();
+      if (currentUser) renderApp();
+    }
+
+    // --- Room Rack Add / Remove ---
+    function addRoom(e) {
+      e.preventDefault();
+      const f = e.target;
+      const number = f.number.value.trim();
+      if (!number) return;
+      if (state.rooms.some(r => r.number === number)) return alert(`Room ${number} ရှိပြီးသား ဖြစ်နေပါသည်။`);
+      state.rooms.push({ number, type: f.type.value, rate: Number(f.rate.value) || 85000, status: f.status.value || "VC", guest: null });
+      state.rooms.sort((a, b) => a.number.localeCompare(b.number, undefined, { numeric: true }));
+      touch(); renderApp();
+    }
+    function removeRoom(roomNo) {
+      const r = state.rooms.find(x => x.number === roomNo);
+      if (!r) return;
+      if (r.status === "OC" || state.folios.some(f => f.room === roomNo)) return alert(`Room ${roomNo} တွင် ဧည့်သည်ရှိနေ (OC) သဖြင့် ဖျက်၍မရပါ။`);
+      if (!confirm(`Room ${roomNo} ကို ဖျက်မည်လား?`)) return;
+      state.rooms = state.rooms.filter(x => x.number !== roomNo);
+      state.cleaningTasks = state.cleaningTasks.filter(t => t.room !== roomNo);
+      touch(); renderApp();
+    }
+
+    // --- Reservations / Folio / Cleaning ---
+    function addReservation(e) {
+      e.preventDefault();
+      const f = e.target;
+      const roomNo = f.room.value;
+      const guest = f.guest.value.trim();
+      const phone = f.phone.value.trim();
+      const nrcPassport = f.nrcPassport.value.trim();
+      const nationality = f.nationality.value.trim();
+      const id = "RES-" + (1000 + Math.floor(Math.random() * 9000));
+      state.reservations.push({
+        id, guest, phone, nrcPassport, nationality,
+        room: roomNo, checkIn: f.checkIn.value, checkOut: f.checkOut.value,
+        deposit: Number(f.deposit.value) || 0, status: "Confirmed"
+      });
+      upsertCustomerRecord({ name: guest, phone, nrcPassport, nationality }, false);
+      const r = state.rooms.find(x => x.number === roomNo);
+      if (r && r.status === "VC") { r.status = "RS"; r.guest = guest; }
+      touch(); renderApp();
+    }
+    function removeReservation(id) {
+      const res = state.reservations.find(x => x.id === id);
+      if (res) {
+        const r = state.rooms.find(x => x.number === res.room);
+        if (r && r.status === "RS") { r.status = "VC"; r.guest = null; }
+      }
+      state.reservations = state.reservations.filter(x => x.id !== id);
+      touch(); renderApp();
+    }
+    function checkInFromReservation(id) {
+      const res = state.reservations.find(x => x.id === id);
+      if (!res) return;
+      const r = state.rooms.find(x => x.number === res.room);
+      if (r) { r.status = "OC"; r.guest = res.guest; }
+      upsertCustomerRecord({ name: res.guest, phone: res.phone, nrcPassport: res.nrcPassport, nationality: res.nationality }, true);
+      state.folios.push({
+        room: res.room, guest: res.guest, phone: res.phone, nrcPassport: res.nrcPassport || "", checkIn: res.checkIn,
+        charges: r ? [{ desc: `Room Charge (${r.type} x 1)`, amount: r.rate }] : [],
+        payments: res.deposit > 0 ? [{ desc: "Reservation Deposit", amount: res.deposit }] : []
+      });
+      state.reservations = state.reservations.filter(x => x.id !== id);
+      touch(); activeTab = "folios"; renderApp();
+    }
+    function addWalkInGuest(e) {
+      e.preventDefault();
+      const f = e.target;
+      const roomNo = f.room.value;
+      const guest = f.guest.value.trim();
+      const phone = f.phone.value.trim();
+      const nrcPassport = f.nrcPassport.value.trim();
+      const r = state.rooms.find(x => x.number === roomNo);
+      if (r) { r.status = "OC"; r.guest = guest; }
+      upsertCustomerRecord({ name: guest, phone, nrcPassport }, true);
+      state.folios.push({
+        room: roomNo, guest, phone, nrcPassport,
+        checkIn: new Date().toISOString().slice(0,10),
+        charges: r ? [{ desc: `Room Charge (${r.type} x 1)`, amount: r.rate }] : [],
+        payments: []
+      });
+      touch(); renderApp();
+    }
+    function addFolioItem(idx, type, e) {
+      e.preventDefault();
+      const f = e.target;
+      const desc = f.desc.value.trim();
+      const amount = Number(f.amount.value) || 0;
+      if (!desc || amount <= 0) return;
+      state.folios[idx][type].push({ desc, amount });
+      touch(); renderApp();
+    }
+    function removeFolioItem(idx, type, itemIdx) {
+      state.folios[idx][type].splice(itemIdx, 1);
+      touch(); renderApp();
+    }
+    function checkOutGuest(idx) {
+      const folio = state.folios[idx];
+      if (!folio) return;
+      if (!confirm(`Room ${folio.room} (${folio.guest}) ကို Check-Out လုပ်ပြီး VD စာရင်းထဲ ထည့်မည်လား?`)) return;
+      const r = state.rooms.find(x => x.number === folio.room);
+      if (r) { r.status = "VD"; r.guest = null; }
+      state.cleaningTasks.push({
+        id: "CLN-" + (100 + Math.floor(Math.random() * 900)),
+        room: folio.room, service: "Full Checkout Cleaning", assignee: "Unassigned",
+        status: "Pending", note: `After check-out of ${folio.guest}`
+      });
+      state.folios.splice(idx, 1);
+      touch(); renderApp();
+    }
+    function addCleaningTask(e) {
+      e.preventDefault();
+      const f = e.target;
+      state.cleaningTasks.push({
+        id: "CLN-" + (100 + Math.floor(Math.random() * 900)),
+        room: f.room.value, service: f.service.value.trim(),
+        assignee: f.assignee.value.trim() || "Unassigned", status: "Pending", note: f.note.value.trim()
+      });
+      touch(); renderApp();
+    }
+    function completeCleaningTask(id) {
+      const t = state.cleaningTasks.find(x => x.id === id);
+      if (!t) return;
+      t.status = "Done";
+      const r = state.rooms.find(x => x.number === t.room);
+      if (r && (r.status === "VD" || r.status === "IN")) r.status = "VC";
+      touch(); renderApp();
+    }
+    function removeCleaningTask(id) {
+      state.cleaningTasks = state.cleaningTasks.filter(x => x.id !== id);
+      touch(); renderApp();
+    }
+    function updateRoomStatus(roomNo, status) {
+      const r = state.rooms.find(x => x.number === roomNo);
+      if (r) { r.status = status; touch(); renderApp(); }
+    }
+
+    function renderTabContent() {
+      const el = byId("tabContent");
+      const canEdit = ["admin", "manager", "receptionist"].includes(currentUser.role);
+      const canCheckout = ["admin", "manager"].includes(currentUser.role);
+      const canManageRooms = ["admin", "manager"].includes(currentUser.role);
+      const isAdmin = currentUser.role === "admin";
+      const roomOptions = state.rooms.map(r => `<option value="${escapeHtml(r.number)}">Room ${escapeHtml(r.number)} (${escapeHtml(r.type)} - ${r.status})</option>`).join("");
+      const roomTypeOptions = (state.roomTypes || defaultData.roomTypes).map(t => `<option value="${escapeHtml(t.name)}">${escapeHtml(t.name)}</option>`).join("");
+
+      if (activeTab === "dashboard") {
+        const total = state.rooms.length;
+        const oc = state.rooms.filter(r => r.status === "OC").length;
+        const vc = state.rooms.filter(r => r.status === "VC").length;
+        const totalCus = (state.customers || []).length;
+        el.innerHTML = `
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div class="rounded-xl bg-slate-900 border border-slate-800 p-4"><div class="text-xs text-slate-400">Total Rooms</div><div class="text-2xl font-bold mt-1">${total}</div></div>
+            <div class="rounded-xl bg-slate-900 border border-slate-800 p-4"><div class="text-xs text-slate-400">Occupied (OC)</div><div class="text-2xl font-bold text-rose-400 mt-1">${oc}</div></div>
+            <div class="rounded-xl bg-slate-900 border border-slate-800 p-4"><div class="text-xs text-slate-400">Vacant Clean (VC)</div><div class="text-2xl font-bold text-emerald-400 mt-1">${vc}</div></div>
+            <div class="rounded-xl bg-slate-900 border border-slate-800 p-4"><div class="text-xs text-slate-400">Customers</div><div class="text-2xl font-bold text-sky-400 mt-1">${totalCus}</div></div>
+          </div>
+          <div class="space-y-3">
+            <h2 class="text-sm font-semibold text-amber-300">Room Types Gallery</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              ${(state.roomTypes || []).map(rt => `
+                <div class="rounded-xl bg-slate-900 border border-slate-800 overflow-hidden">
+                  <div class="h-40 bg-slate-800 flex items-center justify-center overflow-hidden">
+                    ${rt.photo ? `<img src="${escapeHtml(rt.photo)}" alt="${escapeHtml(rt.name)}" class="w-full h-full object-cover" />` : `<span class="text-xs text-slate-500">No Photo</span>`}
+                  </div>
+                  <div class="p-4 flex items-center justify-between">
+                    <span class="font-bold text-slate-100">${escapeHtml(rt.name)}</span>
+                    <span class="text-sm text-amber-400 font-semibold">${Number(rt.baseRate).toLocaleString()} MMK</span>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+          <div class="rounded-xl bg-slate-900 border border-slate-800 p-4 text-xs sm:text-sm text-slate-300 break-words">
+            Last DB Updated: <span class="text-amber-300">${escapeHtml(state.updatedAt)}</span>
+          </div>
+        `;
+      } else if (activeTab === "customers") {
+        const q = customerSearch.trim().toLowerCase();
+        const list = (state.customers || []).filter(c =>
+          !q || [c.id, c.name, c.phone, c.nrcPassport, c.nationality, c.email, c.address].some(v => String(v || "").toLowerCase().includes(q))
+        );
+        el.innerHTML = `
+          ${canEdit ? `
+          <form onsubmit="addOrUpdateCustomer(event)" class="rounded-xl bg-slate-900 border border-slate-800 p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <input id="cusId" type="hidden" />
+            <input id="cusName" required placeholder="Customer Name *" class="rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm" />
+            <input id="cusPhone" required placeholder="Phone (09...) *" class="rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm" />
+            <input id="cusNrc" placeholder="NRC / Passport No." class="rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm" />
+            <input id="cusNat" placeholder="Nationality" class="rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm" />
+            <input id="cusEmail" type="email" placeholder="Email" class="rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm" />
+            <input id="cusAddress" placeholder="Address / City" class="rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm" />
+            <input id="cusStays" type="number" min="0" value="0" placeholder="Total Stays" class="rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm" />
+            <input id="cusNotes" placeholder="Notes / Preferences" class="rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm" />
+            <button type="submit" class="sm:col-span-2 lg:col-span-4 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold py-2 text-sm">Save Customer Info</button>
+          </form>` : ''}
+          <div class="rounded-xl bg-slate-900 border border-slate-800 p-4 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div class="text-sm font-semibold text-amber-300">Customer Directory (${list.length})</div>
+              <input value="${escapeHtml(customerSearch)}" oninput="customerSearch=this.value;renderTabContent()" placeholder="Search name, phone, NRC/Passport..." class="w-full sm:w-72 rounded-lg bg-slate-800 border border-slate-700 px-3 py-1.5 text-xs" />
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full min-w-[780px] text-sm text-left">
+                <thead class="text-xs text-slate-400 border-b border-slate-800">
+                  <tr><th class="py-2">ID</th><th>Name</th><th>Phone</th><th>NRC / Passport</th><th>Nationality</th><th>Email / Address</th><th>Stays</th><th>Actions</th></tr>
+                </thead>
+                <tbody>
+                  ${list.map(c => `
+                    <tr class="border-b border-slate-800/60 align-top">
+                      <td class="py-2 font-mono text-xs text-slate-400">${escapeHtml(c.id)}</td>
+                      <td class="py-2">
+                        <div class="font-medium text-slate-100">${escapeHtml(c.name)}</div>
+                        ${c.notes ? `<div class="text-xs text-amber-300/80">${escapeHtml(c.notes)}</div>` : ''}
+                      </td>
+                      <td class="py-2"><a class="text-sky-400 underline" href="tel:${escapeHtml(c.phone)}">${escapeHtml(c.phone)}</a></td>
+                      <td class="py-2 font-mono text-xs">${escapeHtml((currentUser.role==="admin" || currentUser.role==="manager") ? (c.nrcPassport || "—") : maskSensitive(c.nrcPassport))}</td>
+                      <td class="py-2 text-xs">${escapeHtml(c.nationality || '—')}</td>
+                      <td class="py-2 text-xs">
+                        <div>${escapeHtml(c.email || '—')}</div>
+                        <div class="text-slate-400">${escapeHtml(c.address || '')}</div>
+                      </td>
+                      <td class="py-2 text-xs font-semibold">${Number(c.totalStays || 0)}</td>
+                      <td class="flex gap-2 py-2">
+                        ${canEdit ? `<button onclick="editCustomer('${escapeHtml(c.id)}')" class="px-2 py-1 rounded bg-sky-600 hover:bg-sky-500 text-xs">Edit</button>` : ''}
+                        ${canEdit ? `<button onclick="removeCustomer('${escapeHtml(c.id)}')" class="px-2 py-1 rounded bg-red-600/80 hover:bg-red-500 text-xs">Remove</button>` : ''}
+                      </td>
+                    </tr>
+                  `).join("") || `<tr><td colspan="8" class="py-4 text-center text-slate-400">No customers found.</td></tr>`}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      } else if (activeTab === "rooms") {
+        el.innerHTML = `
+          ${canManageRooms ? `
+          <form onsubmit="addRoom(event)" class="rounded-xl bg-slate-900 border border-slate-800 p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <input name="number" required placeholder="Room No (e.g. 401)" class="rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm" />
+            <select name="type" class="rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm">${roomTypeOptions}</select>
+            <input name="rate" type="number" required value="120000" placeholder="Rate (MMK)" class="rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm" />
+            <select name="status" class="rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm">
+              <option value="VC">VC</option><option value="VD">VD</option><option value="IN">IN</option><option value="OOO">OOO</option>
+            </select>
+            <button type="submit" class="rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold py-2 text-sm">+ Add Room</button>
+          </form>` : ''}
+          <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+            ${state.rooms.map(r => {
+              const photo = getRoomTypePhoto(r.type);
+              return `
+              <div class="rounded-xl bg-slate-900 border border-slate-800 overflow-hidden flex flex-col">
+                ${photo ? `<div class="h-28 bg-slate-800 overflow-hidden"><img src="${escapeHtml(photo)}" alt="${escapeHtml(r.type)}" class="w-full h-full object-cover" /></div>` : ''}
+                <div class="p-4 space-y-2 flex-1 flex flex-col justify-between">
+                  <div class="space-y-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-lg font-bold">${escapeHtml(r.number)}</span>
+                      <div class="flex items-center gap-1.5">
+                        <span class="px-2 py-0.5 text-xs rounded border ${statusBadge[r.status] || ''}">${escapeHtml(r.status)}</span>
+                        ${canManageRooms ? `<button onclick="removeRoom('${escapeHtml(r.number)}')" title="Remove Room" class="px-1.5 py-0.5 text-xs rounded bg-red-600/80 hover:bg-red-500">&times;</button>` : ''}
+                      </div>
+                    </div>
+                    <div class="text-xs text-slate-400">${escapeHtml(r.type)} • ${Number(r.rate).toLocaleString()} MMK</div>
+                    <div class="text-xs text-slate-200 truncate">${r.guest ? escapeHtml(r.guest) : '—'}</div>
+                  </div>
+                  <select onchange="updateRoomStatus('${escapeHtml(r.number)}', this.value)" class="w-full mt-2 rounded-lg bg-slate-800 border border-slate-700 text-xs px-2 py-1.5">
+                    ${["VC","VD","IN","OC","RS","OOO"].map(s => `<option value="${s}" ${r.status===s?'selected':''}>${s}</option>`).join("")}
+                  </select>
+                </div>
+              </div>`;
+            }).join("")}
+          </div>
+        `;
+      } else if (activeTab === "reservations") {
+        el.innerHTML = `
+          ${canEdit ? `
+          <form onsubmit="addReservation(event)" class="rounded-xl bg-slate-900 border border-slate-800 p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <input name="guest" required placeholder="Guest Name" class="rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm" />
+            <input name="phone" required placeholder="Phone (09...)" class="rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm" />
+            <input name="nrcPassport" placeholder="NRC / Passport No." class="rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm" />
+            <input name="nationality" placeholder="Nationality" class="rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm" />
+            <select name="room" class="rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm">${roomOptions}</select>
+            <input name="checkIn" type="date" required class="rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm" />
+            <input name="checkOut" type="date" required class="rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm" />
+            <input name="deposit" type="number" placeholder="Deposit (MMK)" class="rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm" />
+            <button type="submit" class="sm:col-span-2 lg:col-span-4 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold py-2 text-sm">+ Add New Reservation (Auto-saves Customer Info)</button>
+          </form>` : ''}
+          <div class="rounded-xl bg-slate-900 border border-slate-800 p-4 overflow-x-auto">
+            <table class="w-full min-w-[700px] text-sm text-left">
+              <thead class="text-xs text-slate-400 border-b border-slate-800">
+                <tr><th class="py-2">ID</th><th>Guest</th><th>Phone</th><th>NRC/Passport</th><th>Room</th><th>Dates</th><th>Deposit</th><th>Actions</th></tr>
+              </thead>
+              <tbody>
+                ${state.reservations.map(res => `
+                  <tr class="border-b border-slate-800/60">
+                    <td class="py-2 font-mono text-xs">${escapeHtml(res.id)}</td>
+                    <td>${escapeHtml(res.guest)}</td>
+                    <td><a class="text-sky-400 underline" href="tel:${escapeHtml(res.phone)}">${escapeHtml(res.phone)}</a></td>
+                    <td class="font-mono text-xs">${escapeHtml(res.nrcPassport || '—')}</td>
+                    <td>Room ${escapeHtml(res.room)}</td>
+                    <td class="text-xs">${escapeHtml(res.checkIn)} → ${escapeHtml(res.checkOut)}</td>
+                    <td>${Number(res.deposit).toLocaleString()}</td>
+                    <td class="flex gap-2 py-2">
+                      ${canEdit ? `<button onclick="checkInFromReservation('${escapeHtml(res.id)}')" class="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-xs">Check-In</button>` : ''}
+                      ${canEdit ? `<button onclick="removeReservation('${escapeHtml(res.id)}')" class="px-2 py-1 rounded bg-red-600/80 hover:bg-red-500 text-xs">Remove</button>` : ''}
+                    </td>
+                  </tr>
+                `).join("") || `<tr><td colspan="8" class="py-4 text-center text-slate-400">No reservations found.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        `;
+      } else if (activeTab === "folios") {
+        el.innerHTML = `
+          ${canEdit ? `
+          <form onsubmit="addWalkInGuest(event)" class="rounded-xl bg-slate-900 border border-slate-800 p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <input name="guest" required placeholder="Walk-In Guest Name" class="rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm" />
+            <input name="phone" required placeholder="Phone" class="rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm" />
+            <input name="nrcPassport" placeholder="NRC / Passport" class="rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm" />
+            <select name="room" class="rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm">${roomOptions}</select>
+            <button type="submit" class="rounded-lg bg-emerald-600 hover:bg-emerald-500 font-semibold py-2 text-sm">+ Walk-In Check-In</button>
+          </form>` : ''}
+          <div class="space-y-4">
+            ${state.folios.map((f, idx) => {
+              const totalChg = f.charges.reduce((s, c) => s + Number(c.amount), 0);
+              const totalPay = f.payments.reduce((s, p) => s + Number(p.amount), 0);
+              return `
+                <div class="rounded-xl bg-slate-900 border border-slate-800 p-4 space-y-3">
+                  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-2">
+                    <div class="font-bold text-amber-300">Room ${escapeHtml(f.room)} — ${escapeHtml(f.guest)} <span class="text-xs text-slate-400 font-normal">(${escapeHtml(f.phone)}${f.nrcPassport ? ' • ' + escapeHtml(f.nrcPassport) : ''})</span></div>
+                    <div class="flex items-center justify-between sm:justify-end gap-3 text-xs">
+                      <span>Balance: <b class="text-white">${(totalChg - totalPay).toLocaleString()} MMK</b></span>
+                      ${canCheckout ? `<button onclick="checkOutGuest(${idx})" class="px-3 py-1.5 rounded bg-rose-600 hover:bg-rose-500 font-medium">Check-Out → VD</button>` : ''}
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                    <div class="space-y-2">
+                      <div class="font-semibold text-slate-300">Charges (${totalChg.toLocaleString()} MMK)</div>
+                      ${f.charges.map((c, cIdx) => `
+                        <div class="flex justify-between items-center bg-slate-800/70 rounded px-2 py-1.5">
+                          <span>${escapeHtml(c.desc)} — ${Number(c.amount).toLocaleString()}</span>
+                          ${canEdit ? `<button onclick="removeFolioItem(${idx},'charges',${cIdx})" class="text-red-400 hover:text-red-300 ml-2">&times;</button>` : ''}
+                        </div>`).join("")}
+                      ${canEdit ? `
+                      <form onsubmit="addFolioItem(${idx},'charges',event)" class="flex flex-wrap sm:flex-nowrap gap-1.5">
+                        <input name="desc" required placeholder="Service/Charge" class="flex-1 min-w-[120px] rounded bg-slate-800 border border-slate-700 px-2 py-1.5" />
+                        <input name="amount" type="number" required placeholder="MMK" class="w-24 rounded bg-slate-800 border border-slate-700 px-2 py-1.5" />
+                        <button type="submit" class="px-3 py-1.5 rounded bg-amber-500 text-slate-950 font-semibold">+Add</button>
+                      </form>` : ''}
+                    </div>
+                    <div class="space-y-2">
+                      <div class="font-semibold text-slate-300">Payments (${totalPay.toLocaleString()} MMK)</div>
+                      ${f.payments.map((p, pIdx) => `
+                        <div class="flex justify-between items-center bg-slate-800/70 rounded px-2 py-1.5">
+                          <span>${escapeHtml(p.desc)} — ${Number(p.amount).toLocaleString()}</span>
+                          ${canEdit ? `<button onclick="removeFolioItem(${idx},'payments',${pIdx})" class="text-red-400 hover:text-red-300 ml-2">&times;</button>` : ''}
+                        </div>`).join("")}
+                      ${canEdit ? `
+                      <form onsubmit="addFolioItem(${idx},'payments',event)" class="flex flex-wrap sm:flex-nowrap gap-1.5">
+                        <input name="desc" required placeholder="Cash/KBZPay" class="flex-1 min-w-[120px] rounded bg-slate-800 border border-slate-700 px-2 py-1.5" />
+                        <input name="amount" type="number" required placeholder="MMK" class="w-24 rounded bg-slate-800 border border-slate-700 px-2 py-1.5" />
+                        <button type="submit" class="px-3 py-1.5 rounded bg-emerald-600 text-white font-semibold">+Pay</button>
+                      </form>` : ''}
+                    </div>
+                  </div>
+                </div>`;
+            }).join("") || `<div class="rounded-xl bg-slate-900 border border-slate-800 p-6 text-center text-slate-400">No in-house guests.</div>`}
+          </div>
+        `;
+      } else if (activeTab === "housekeeping") {
+        el.innerHTML = `
+          <form onsubmit="addCleaningTask(event)" class="rounded-xl bg-slate-900 border border-slate-800 p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <select name="room" class="rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm">${roomOptions}</select>
+            <input name="service" required placeholder="Cleaning Service" class="rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm" />
+            <input name="assignee" placeholder="Staff Name" class="rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm" />
+            <input name="note" placeholder="Note / Instructions" class="rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm" />
+            <button type="submit" class="sm:col-span-2 lg:col-span-4 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold py-2 text-sm">+ Add Room Cleaning Service Task</button>
+          </form>
+          <div class="rounded-xl bg-slate-900 border border-slate-800 p-4 overflow-x-auto">
+            <table class="w-full min-w-[600px] text-sm text-left">
+              <thead class="text-xs text-slate-400 border-b border-slate-800">
+                <tr><th class="py-2">Task ID</th><th>Room</th><th>Service</th><th>Staff</th><th>Status</th><th>Actions</th></tr>
+              </thead>
+              <tbody>
+                ${state.cleaningTasks.map(t => `
+                  <tr class="border-b border-slate-800/60">
+                    <td class="py-2 font-mono text-xs">${escapeHtml(t.id)}</td>
+                    <td>Room ${escapeHtml(t.room)}</td>
+                    <td>${escapeHtml(t.service)} <div class="text-xs text-slate-400">${escapeHtml(t.note)}</div></td>
+                    <td>${escapeHtml(t.assignee)}</td>
+                    <td><span class="px-2 py-0.5 text-xs rounded ${t.status==='Done'?'bg-emerald-500/20 text-emerald-300':'bg-amber-500/20 text-amber-300'}">${escapeHtml(t.status)}</span></td>
+                    <td class="flex gap-2 py-2">
+                      ${t.status !== 'Done' ? `<button onclick="completeCleaningTask('${escapeHtml(t.id)}')" class="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-xs">Mark Done → VC</button>` : ''}
+                      <button onclick="removeCleaningTask('${escapeHtml(t.id)}')" class="px-2 py-1 rounded bg-red-600/80 hover:bg-red-500 text-xs">Remove</button>
+                    </td>
+                  </tr>
+                `).join("") || `<tr><td colspan="6" class="py-4 text-center text-slate-400">No cleaning tasks.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        `;
+      } else if (activeTab === "report") {
+        const totalRev = state.folios.reduce((s, f) => s + f.charges.reduce((a, c) => a + Number(c.amount), 0), 0);
+        const totalCol = state.folios.reduce((s, f) => s + f.payments.reduce((a, p) => a + Number(p.amount), 0), 0);
+        el.innerHTML = `
+          <div class="rounded-xl bg-slate-900 border border-slate-800 p-5 space-y-2">
+            <h3 class="text-base font-bold text-amber-400">Daily Report / Night Audit Summary</h3>
+            <p class="text-sm">Total Registered Customers: <b>${(state.customers || []).length}</b></p>
+            <p class="text-sm">Total Folio Charges: <b>${totalRev.toLocaleString()} MMK</b></p>
+            <p class="text-sm">Total Payments Collected: <b>${totalCol.toLocaleString()} MMK</b></p>
+            <p class="text-sm">Outstanding Balance: <b>${(totalRev - totalCol).toLocaleString()} MMK</b></p>
+            <p class="text-sm">Pending Cleaning Tasks: <b>${state.cleaningTasks.filter(c=>c.status==='Pending').length}</b></p>
+          </div>
+        `;
+      } else if (activeTab === "settings") {
+        const p = state.hotelProfile || defaultData.hotelProfile;
+        el.innerHTML = `
+          <div class="rounded-xl bg-slate-900 border border-slate-800 p-4 sm:p-5 space-y-3">
+            <h3 class="text-sm font-semibold text-amber-300">Hotel Profile (Name & Logo)</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 items-start">
+              <div class="space-y-2">
+                <input id="tabProfName" value="${escapeHtml(p.name)}" placeholder="Hotel Name" class="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm" />
+                <input id="tabProfSubtitle" value="${escapeHtml(p.subtitle || '')}" placeholder="Subtitle / Tagline" class="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm" />
+                <input id="tabProfLogoUrl" value="${(p.logo && !p.logo.startsWith('data:')) ? escapeHtml(p.logo) : ''}" placeholder="Logo Image URL (optional)" class="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm" />
+                <div class="flex flex-wrap gap-2">
+                  <label class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs cursor-pointer">
+                    Upload Logo Image
+                    <input type="file" accept="image/*" onchange="handleLogoFileUpload(event)" class="hidden" />
+                  </label>
+                  <button onclick="clearProfileLogo()" class="px-3 py-1.5 rounded-lg bg-red-600/70 hover:bg-red-500 text-xs">Clear Logo</button>
+                </div>
+              </div>
+              <div class="flex flex-col items-center justify-center rounded-xl bg-slate-800/60 border border-slate-700 p-4 space-y-2">
+                <div id="tabLogoPreview" class="h-20 w-20 rounded-2xl bg-amber-500 text-slate-950 flex items-center justify-center font-bold text-2xl overflow-hidden">
+                  ${p.logo ? `<img src="${escapeHtml(p.logo)}" class="w-full h-full object-cover" />` : getBrandInitials(p.name)}
+                </div>
+                <button onclick="saveHotelProfile('tab')" class="w-full sm:w-auto px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm font-medium">Save Profile</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="rounded-xl bg-slate-900 border border-slate-800 p-4 sm:p-5 space-y-3">
+            <h3 class="text-sm font-semibold text-amber-300">Room Types & Photos</h3>
+            <form onsubmit="addOrUpdateRoomType(event,'tab')" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+              <input id="tabRtName" required placeholder="Room Type Name" class="rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm" />
+              <input id="tabRtRate" type="number" required placeholder="Base Rate (MMK)" class="rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm" />
+              <input id="tabRtPhotoUrl" placeholder="Photo URL or Upload below" class="rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm" />
+              <button type="submit" class="rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold px-3 py-2 text-sm">Save Room Type</button>
+            </form>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <label class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 cursor-pointer">
+                Upload Photo
+                <input type="file" accept="image/*" onchange="handleRoomTypePhotoUpload(event)" class="hidden" />
+              </label>
+              <span id="tabRtPhotoHint" class="text-slate-400"></span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+              ${(state.roomTypes || []).map((rt, i) => `
+                <div class="rounded-xl bg-slate-800/60 border border-slate-700 overflow-hidden">
+                  <div class="h-28 bg-slate-800 flex items-center justify-center overflow-hidden">
+                    ${rt.photo ? `<img src="${escapeHtml(rt.photo)}" alt="${escapeHtml(rt.name)}" class="w-full h-full object-cover" />` : `<span class="text-xs text-slate-500">No Photo</span>`}
+                  </div>
+                  <div class="p-3 space-y-1.5">
+                    <div class="font-semibold text-sm text-amber-300 truncate">${escapeHtml(rt.name)}</div>
+                    <div class="text-xs text-slate-400">${Number(rt.baseRate).toLocaleString()} MMK</div>
+                    <div class="flex gap-2 pt-1">
+                      <button onclick="fillRoomTypeForm(${i},'tab')" class="px-2 py-1 rounded bg-sky-600 hover:bg-sky-500 text-xs">Edit</button>
+                      <button onclick="removeRoomType(${i})" class="px-2 py-1 rounded bg-red-600/80 hover:bg-red-500 text-xs">Remove</button>
+                    </div>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+
+          <div class="rounded-xl bg-slate-900 border border-slate-800 p-4 flex flex-wrap gap-2">
+            <button onclick="exportDataJson()" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-sm">Export data.json</button>
+            <label class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-sm cursor-pointer">
+              Import data.json
+              <input type="file" accept=".json" onchange="importDataJson(event)" class="hidden" />
+            </label>
+          </div>
+        `;
+      } else if (activeTab === "users") {
+        el.innerHTML = `
+          <div class="rounded-xl bg-slate-900 border border-slate-800 p-4 sm:p-5 space-y-4">
+            <div class="text-sm font-semibold text-amber-300">Users & Roles Management</div>
+            ${isAdmin ? `
+            <form onsubmit="addOrUpdateUser(event,'tab')" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+              <input id="tabUserName" required placeholder="Username" class="rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm" />
+              <input id="tabUserFull" required placeholder="Full Name" class="rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm" />
+              <input id="tabUserPass" required placeholder="Password" class="rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm" />
+              <select id="tabUserRole" class="rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm">
+                <option value="admin">admin</option>
+                <option value="manager">manager</option>
+                <option value="receptionist">receptionist</option>
+                <option value="housekeeping">housekeeping</option>
+              </select>
+              <button type="submit" class="rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold px-3 py-2 text-sm">Save User</button>
+            </form>` : ''}
+            <div class="overflow-x-auto">
+              <table class="w-full min-w-[520px] text-sm text-left">
+                <thead class="text-xs text-slate-400 border-b border-slate-700">
+                  <tr><th class="py-2">Username</th><th>Name</th><th>Role</th><th>Password</th>${isAdmin ? '<th>Actions</th>' : ''}</tr>
+                </thead>
+                <tbody>
+                  ${state.users.map((u, i) => `
+                    <tr class="border-b border-slate-800/60">
+                      <td class="py-2 font-mono">${escapeHtml(u.username)}</td>
+                      <td>${escapeHtml(u.name)}</td>
+                      <td>
+                        ${isAdmin ? `
+                        <select onchange="updateUserRole(${i}, this.value)" class="rounded bg-slate-800 border border-slate-700 px-2 py-1 text-xs">
+                          ${["admin","manager","receptionist","housekeeping"].map(r => `<option value="${r}" ${u.role===r?'selected':''}>${r}</option>`).join("")}
+                        </select>` : `<span class="capitalize text-amber-300">${escapeHtml(u.role)}</span>`}
+                      </td>
+                      <td class="font-mono text-xs text-emerald-400">SHA-256 Protected</td>
+                      ${isAdmin ? `
+                      <td class="flex gap-2 py-2">
+                        <button onclick="fillUserForm(${i},'tab')" class="px-2 py-1 rounded bg-sky-600 hover:bg-sky-500 text-xs">Edit</button>
+                        ${u.username !== 'admin' ? `<button onclick="removeUser(${i})" class="px-2 py-1 rounded bg-red-600/80 hover:bg-red-500 text-xs">Remove</button>` : ''}
+                      </td>` : ''}
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function openAdminModal() {
+      loadProfileIntoAdmin();
+      renderAdminRoomTypes();
+      renderAdminUsersTable();
+      byId("adminModal").classList.remove("hidden");
+    }
+    function closeAdminModal() { byId("adminModal").classList.add("hidden"); }
+
+    function handleLogoClick() {
+      logoClicks++;
+      if (logoClicks >= ADMIN_CLICK_TARGET) {
+        logoClicks = 0;
+        openAdminModal();
+      }
+    }
+
+    byId("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const err = byId("loginError");
+      if (Date.now() < lockUntil) {
+        const secs = Math.ceil((lockUntil - Date.now()) / 1000);
+        err.textContent = `ကြိုးစားမှုများလွန်းသဖြင့် ${secs} စက္ကန့် စောင့်ပြီးမှ ပြန်ဝင်ပါ။`;
+        err.classList.remove("hidden");
+        return;
+      }
+      const uname = byId("loginUser").value.trim().toLowerCase();
+      const pwd = byId("loginPass").value;
+      const pwdHash = await sha256Hex(pwd);
+      const found = state.users.find(x =>
+        String(x.username).trim().toLowerCase() === uname &&
+        (x.passwordHash ? x.passwordHash === pwdHash : x.password === pwd)
+      );
+      if (!found) {
+        failedAttempts++;
+        if (failedAttempts >= 5) {
+          lockUntil = Date.now() + 30000;
+          failedAttempts = 0;
+        }
+        err.textContent = "Username သို့မဟုတ် Password မှားယွင်းနေပါသည်။";
+        err.classList.remove("hidden");
+        return;
+      }
+      failedAttempts = 0;
+      err.classList.add("hidden");
+      currentUser = found;
+      resetIdleTimer();
+      byId("loginModal").classList.add("hidden");
+      byId("app").classList.remove("hidden");
+      renderApp();
+    });
+
+    byId("btnLogout").addEventListener("click", () => {
+      currentUser = null;
+      byId("app").classList.add("hidden");
+      byId("loginModal").classList.remove("hidden");
+    });
+    byId("btnRefreshDb").addEventListener("click", loadRemoteDatabase);
+    byId("brandLogo").addEventListener("click", handleLogoClick);
+    byId("loginLogo").addEventListener("click", handleLogoClick);
+
+    document.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "e") {
+        e.preventDefault();
+        openAdminModal();
+      }
+    });
+
+    async function unlockAdminConsole() {
+      const hash = await sha256Hex(byId("adminConsolePassInput").value);
+      if (hash === state.adminConsolePasswordHash || byId("adminConsolePassInput").value === state.adminConsolePassword) {
+        byId("adminLockBox").classList.add("hidden");
+        byId("adminUnlockedBox").classList.remove("hidden");
+        loadProfileIntoAdmin();
+        renderAdminRoomTypes();
+        renderAdminUsersTable();
+      } else {
+        alert("Admin Console Password မှားနေပါသည်။");
+      }
+    }
+    async function changeAdminPassword() {
+      const np = byId("newAdminPass").value.trim();
+      if (!np) return alert("Password အသစ်ထည့်ပါ။");
+      state.adminConsolePasswordHash = await sha256Hex(np);
+      delete state.adminConsolePassword;
+      touch();
+      alert("Admin Console Password ပြောင်းလဲပြီးပါပြီ။ GitHub Sync လုပ်၍ သိမ်းဆည်းပါ။");
+    }
+    function exportDataJson() {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: "application/json" }));
+      a.download = "data.json";
+      a.click();
+    }
+    function importDataJson(ev) {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const r = new FileReader();
+      r.onload = (e) => {
+        try {
+          state = sanitizeState(JSON.parse(e.target.result));
+          applyHotelProfile();
+          renderAdminRoomTypes();
+          renderAdminUsersTable();
+          if (currentUser) renderApp();
+          alert("Import ပြီးပါပြီ။");
+        } catch { alert("Invalid JSON"); }
+      };
+      r.readAsText(file);
+    }
+    async function pushViaServerlessProxy() {
+      try {
+        touch();
+        await window.GitHubSync.commitViaProxy({ data: state });
+        byId("syncStatus").textContent = "Synced (Vercel Proxy)";
+        alert("Vercel Serverless Proxy မှတစ်ဆင့် လုံခြုံစွာ Sync အောင်မြင်ပါသည်။");
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    async function pushToGitHub() {
+      const owner = byId("ghOwner").value.trim();
+      const repo = byId("ghRepo").value.trim();
+      const branch = byId("ghBranch").value.trim() || "main";
+      const token = byId("ghToken").value.trim();
+      if (!owner || !repo || !token) return alert("Owner, Repo နှင့် Token အားလုံးထည့်ပါ။");
+      try {
+        touch();
+        await window.GitHubSync.commitJson({ owner, repo, branch, path: "assets/data/data.json", token, data: state });
+        byId("syncStatus").textContent = "Synced to GitHub";
+        alert("GitHub Sync အောင်မြင်ပါသည်။");
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    if (new URLSearchParams(window.location.search).get("admin") === "true") openAdminModal();
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+    loadRemoteDatabase();
+  </script>
+</body>
+</html>

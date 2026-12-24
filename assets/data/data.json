@@ -1,0 +1,268 @@
+{
+  "hotelProfile": {
+    "name": "YGN Grand Hotel",
+    "subtitle": "Front Office PMS v9 (Security Hardened)",
+    "logo": "",
+    "address": "No. 123, Pyay Road, Yangon, Myanmar",
+    "phone": "+959123456789",
+    "viber": "+959123456789",
+    "currency": "MMK"
+  },
+  "roomTypes": [
+    {
+      "name": "Superior",
+      "baseRate": 85000,
+      "photo": ""
+    },
+    {
+      "name": "Deluxe",
+      "baseRate": 120000,
+      "photo": ""
+    },
+    {
+      "name": "Executive Suite",
+      "baseRate": 220000,
+      "photo": ""
+    }
+  ],
+  "adminConsolePasswordHash": "a36aef5a11c4073fbe60314fc9df530a9d5f986533594d1f5190742ff9e0e408",
+  "updatedAt": "2026-12-24T23:57:00+06:30",
+  "users": [
+    {
+      "username": "admin",
+      "passwordHash": "a36aef5a11c4073fbe60314fc9df530a9d5f986533594d1f5190742ff9e0e408",
+      "name": "General Manager",
+      "role": "admin"
+    },
+    {
+      "username": "manager",
+      "passwordHash": "f7ae6bcc7b8f146fe58254ac0edc903ae4fc945d017d34dcc8a3dff1e17318c2",
+      "name": "FO Manager",
+      "role": "manager"
+    },
+    {
+      "username": "fo",
+      "passwordHash": "ecda904e99a4dda32f26484fb91bd3416ccde5634d2ff0d7a49972b2449dce63",
+      "name": "Receptionist",
+      "role": "receptionist"
+    },
+    {
+      "username": "hk",
+      "passwordHash": "04066076fe30d9797c087d579b6f4aea060cd6b7b2bf53451a908c95c0e17b15",
+      "name": "Housekeeping",
+      "role": "housekeeping"
+    }
+  ],
+  "customers": [
+    {
+      "id": "CUS-1001",
+      "name": "U Kyaw Min",
+      "phone": "09971122334",
+      "nrcPassport": "12/KaMaYa(N)088776",
+      "nationality": "Myanmar",
+      "email": "kyawmin@example.com",
+      "address": "Kamayut, Yangon",
+      "notes": "Prefers quiet floor",
+      "totalStays": 3
+    },
+    {
+      "id": "CUS-1002",
+      "name": "Mr. John Smith",
+      "phone": "+959770011223",
+      "nrcPassport": "P-99887766",
+      "nationality": "USA",
+      "email": "john.smith@example.com",
+      "address": "New York, USA",
+      "notes": "VIP corporate guest",
+      "totalStays": 2
+    },
+    {
+      "id": "CUS-1003",
+      "name": "Ms. Mei Lin",
+      "phone": "09781234567",
+      "nrcPassport": "E-44556677",
+      "nationality": "Singapore",
+      "email": "meilin@example.com",
+      "address": "Singapore",
+      "notes": "Early check-in requested",
+      "totalStays": 1
+    },
+    {
+      "id": "CUS-1004",
+      "name": "Daw Su Myat",
+      "phone": "09450011223",
+      "nrcPassport": "12/MaYaKa(N)123456",
+      "nationality": "Myanmar",
+      "email": "sumyat@example.com",
+      "address": "Mayangone, Yangon",
+      "notes": "Reservation confirmed for Room 104",
+      "totalStays": 1
+    }
+  ],
+  "rooms": [
+    {
+      "number": "101",
+      "type": "Superior",
+      "rate": 85000,
+      "status": "VC",
+      "guest": null
+    },
+    {
+      "number": "102",
+      "type": "Superior",
+      "rate": 85000,
+      "status": "OC",
+      "guest": "U Kyaw Min"
+    },
+    {
+      "number": "103",
+      "type": "Superior",
+      "rate": 85000,
+      "status": "VD",
+      "guest": null
+    },
+    {
+      "number": "104",
+      "type": "Superior",
+      "rate": 85000,
+      "status": "RS",
+      "guest": "Daw Su Myat"
+    },
+    {
+      "number": "201",
+      "type": "Deluxe",
+      "rate": 120000,
+      "status": "VC",
+      "guest": null
+    },
+    {
+      "number": "202",
+      "type": "Deluxe",
+      "rate": 120000,
+      "status": "OC",
+      "guest": "Mr. John Smith"
+    },
+    {
+      "number": "203",
+      "type": "Deluxe",
+      "rate": 120000,
+      "status": "IN",
+      "guest": null
+    },
+    {
+      "number": "204",
+      "type": "Deluxe",
+      "rate": 120000,
+      "status": "OOO",
+      "guest": null
+    },
+    {
+      "number": "301",
+      "type": "Executive Suite",
+      "rate": 220000,
+      "status": "VC",
+      "guest": null
+    },
+    {
+      "number": "302",
+      "type": "Executive Suite",
+      "rate": 220000,
+      "status": "OC",
+      "guest": "Ms. Mei Lin"
+    }
+  ],
+  "reservations": [
+    {
+      "id": "RES-1001",
+      "guest": "Daw Su Myat",
+      "phone": "09450011223",
+      "nrcPassport": "12/MaYaKa(N)123456",
+      "nationality": "Myanmar",
+      "room": "104",
+      "checkIn": "2026-12-25",
+      "checkOut": "2026-12-27",
+      "deposit": 50000,
+      "status": "Confirmed"
+    }
+  ],
+  "folios": [
+    {
+      "room": "102",
+      "guest": "U Kyaw Min",
+      "phone": "09971122334",
+      "nrcPassport": "12/KaMaYa(N)088776",
+      "checkIn": "2026-12-23",
+      "charges": [
+        {
+          "desc": "Room Charge (Superior x 1 night)",
+          "amount": 85000
+        },
+        {
+          "desc": "Mini Bar (Water & Coffee)",
+          "amount": 8000
+        }
+      ],
+      "payments": [
+        {
+          "desc": "KBZPay Deposit",
+          "amount": 50000
+        }
+      ]
+    },
+    {
+      "room": "202",
+      "guest": "Mr. John Smith",
+      "phone": "+959770011223",
+      "nrcPassport": "P-99887766",
+      "checkIn": "2026-12-22",
+      "charges": [
+        {
+          "desc": "Room Charge (Deluxe x 2 nights)",
+          "amount": 240000
+        },
+        {
+          "desc": "Laundry Service",
+          "amount": 15000
+        }
+      ],
+      "payments": [
+        {
+          "desc": "Cash Advance",
+          "amount": 100000
+        }
+      ]
+    },
+    {
+      "room": "302",
+      "guest": "Ms. Mei Lin",
+      "phone": "09781234567",
+      "nrcPassport": "E-44556677",
+      "checkIn": "2026-12-24",
+      "charges": [
+        {
+          "desc": "Room Charge (Executive Suite x 1 night)",
+          "amount": 220000
+        }
+      ],
+      "payments": []
+    }
+  ],
+  "cleaningTasks": [
+    {
+      "id": "CLN-101",
+      "room": "103",
+      "service": "Full Checkout Cleaning",
+      "assignee": "Ma Aye",
+      "status": "Pending",
+      "note": "Change bedsheet & towels"
+    },
+    {
+      "id": "CLN-102",
+      "room": "203",
+      "service": "Final Inspection",
+      "assignee": "Ko Min",
+      "status": "Pending",
+      "note": "Check minibar & AC"
+    }
+  ]
+}
